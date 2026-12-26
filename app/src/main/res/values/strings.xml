@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Ankaj</string>
+    <string name="accessibility_service_description">Ankaj uses this service to automatically exit blocked distraction apps (like YouTube, Instagram, Facebook, Chrome, or any app you select) during Strict Mode and show your Goal pop-up, plus block Reels and Shorts. It never reads messages, passwords, or personal data.</string>
+</resources>

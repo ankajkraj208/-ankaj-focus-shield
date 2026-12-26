@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, focus goals, streak stats, and language preference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name (1..60 chars)." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL." },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily focus goal in minutes (10..720)." },
+        "currentStreak": { "type": "integer", "description": "Current consecutive focus days." },
+        "longestStreak": { "type": "integer", "description": "Longest consecutive focus days." },
+        "totalFocusMinutes": { "type": "integer", "description": "Lifetime completed focus minutes." },
+        "strictModeDefault": { "type": "boolean", "description": "Whether strict lock is default." },
+        "lastFocusDate": { "type": "string", "description": "YYYY-MM-DD of most recent completed session." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "displayName", "language", "dailyGoalMinutes", "currentStreak", "longestStreak", "totalFocusMinutes", "strictModeDefault", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed, active, or cancelled focus timer session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string", "description": "Study subject label (1..40 chars)." },
+        "mode": { "type": "string", "enum": ["FOCUS", "POMODORO", "STRICT", "STOPWATCH"] },
+        "plannedMinutes": { "type": "integer" },
+        "completedMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "CANCELLED"] },
+        "distractionsBlocked": { "type": "integer" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "mode", "plannedMinutes", "completedMinutes", "status", "distractionsBlocked", "startedAt", "createdAt", "updatedAt"]
+    },
+    "AppRule": {
+      "title": "AppRule",
+      "description": "Per-app daily limit and short-form video blocking configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appLabel": { "type": "string" },
+        "dailyLimitMinutes": { "type": "integer" },
+        "blockMode": { "type": "string", "enum": ["SOFT_PAUSE", "STRICT"] },
+        "blockShorts": { "type": "boolean" },
+        "ruleEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "packageName", "appLabel", "dailyLimitMinutes", "blockMode", "blockShorts", "ruleEnabled", "createdAt", "updatedAt"]
+    },
+    "DailyStat": {
+      "title": "DailyStat",
+      "description": "Aggregated daily focus and screen time metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD key." },
+        "focusMinutes": { "type": "integer" },
+        "sessionsCompleted": { "type": "integer" },
+        "distractionsBlocked": { "type": "integer" },
+        "screenTimeMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "focusMinutes", "sessionsCompleted", "distractionsBlocked", "screenTimeMinutes", "createdAt", "updatedAt"]
+    },
+    "CoachMessage": {
+      "title": "CoachMessage",
+      "description": "Conversation history with the AI Focus Coach.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "content": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "language", "createdAt"]
+    },
+    "StudyRoom": {
+      "title": "StudyRoom",
+      "description": "Live multiplayer study room for focused accountability.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "roomActive": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "memberCount": { "type": "integer" },
+        "sessionEndAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "inviteCode", "hostUid", "visibility", "roomActive", "memberUids", "memberCount", "createdAt", "updatedAt"]
+    },
+    "RoomInvite": {
+      "title": "RoomInvite",
+      "description": "Invite code lookup mapping 6-char code to StudyRoom ID.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "hostUid", "title", "subject", "createdAt"]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "Live participant status inside a study room.",
+      "type": "object",
+      "properties": {
+        "memberUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["FOCUSING", "BREAK"] },
+        "activeSubject": { "type": "string" },
+        "todayFocusMinutes": { "type": "integer" },
+        "streakCount": { "type": "integer" },
+        "roomVisibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "memberUids": { "type": "array" },
+        "lastPulseAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUid", "displayName", "status", "activeSubject", "todayFocusMinutes", "streakCount", "roomVisibility", "memberUids", "lastPulseAt"]
+    },
+    "RoomPulse": {
+      "title": "RoomPulse",
+      "description": "Silent encouragement nudge inside a study room.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "message": { "type": "string" },
+        "roomVisibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderUid", "senderName", "message", "roomVisibility", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user's private profile and preferences."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "User's focus timer session logs."
+    },
+    "/users/{userId}/appRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AppRule" },
+      "description": "User's app blocking limits and Reels/Shorts shield toggles."
+    },
+    "/users/{userId}/dailyStats/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyStat" },
+      "description": "Aggregated daily focus and screen time summaries."
+    },
+    "/users/{userId}/coachMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/CoachMessage" },
+      "description": "Saved AI Focus Coach messages."
+    },
+    "/studyRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/StudyRoom" },
+      "description": "Shared multiplayer study rooms."
+    },
+    "/roomInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/RoomInvite" },
+      "description": "Exact-code invite lookup for joining private or public rooms."
+    },
+    "/studyRooms/{roomId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Live member presence and focus counters in a study room."
+    },
+    "/studyRooms/{roomId}/pulses/{pulseId}": {
+      "schema": { "$ref": "#/entities/RoomPulse" },
+      "description": "Silent encouragement pulses sent inside a study room."
+    }
+  }
+}

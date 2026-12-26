@@ -1,0 +1,6 @@
+{
+  "name": "Ankaj",
+  "description": "Deep OLED black minimalist focus timer, Reels & Shorts blocker, screen time insights, AI focus coach, and live study rooms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
