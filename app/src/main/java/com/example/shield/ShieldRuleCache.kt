@@ -348,6 +348,67 @@ object ShieldRuleCache {
         return packageName in _manualBlockedPackages.value
     }
 
+    fun toggleLocalBlockedPackage(packageName: String, appLabel: String): Boolean {
+        val current = _manualBlockedPackages.value.toMutableSet()
+        val nowBlocked = if (packageName in current) {
+            current.remove(packageName)
+            false
+        } else {
+            current.add(packageName)
+            true
+        }
+        labelByPackage[packageName] = appLabel
+        _manualBlockedPackages.value = current.toSet()
+        val shorts = (prefs?.getStringSet(KEY_SHORTS_PKGS, emptySet())?.toMutableSet() ?: mutableSetOf()).apply {
+            if (nowBlocked) add(packageName) else remove(packageName)
+        }
+        prefs?.edit()
+            ?.putStringSet(KEY_BLOCKED_PKGS, current)
+            ?.putStringSet(KEY_SHORTS_PKGS, shorts)
+            ?.apply()
+        persistLabels()
+        return nowBlocked
+    }
+
+    fun setLocalBlockedPackages(apps: List<Pair<String, String>>) {
+        val current = _manualBlockedPackages.value.toMutableSet()
+        val shorts = prefs?.getStringSet(KEY_SHORTS_PKGS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        apps.forEach { (pkg, label) ->
+            current.add(pkg)
+            shorts.add(pkg)
+            labelByPackage[pkg] = label
+        }
+        _manualBlockedPackages.value = current.toSet()
+        prefs?.edit()
+            ?.putStringSet(KEY_BLOCKED_PKGS, current)
+            ?.putStringSet(KEY_SHORTS_PKGS, shorts)
+            ?.apply()
+        persistLabels()
+    }
+
+    fun toggleLocalShortsPackage(packageName: String, appLabel: String, enabled: Boolean) {
+        labelByPackage[packageName] = appLabel
+        val shorts = prefs?.getStringSet(KEY_SHORTS_PKGS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (enabled) shorts.add(packageName) else shorts.remove(packageName)
+        prefs?.edit()?.putStringSet(KEY_SHORTS_PKGS, shorts)?.apply()
+        persistLabels()
+    }
+
+    fun currentLocalAppRules(): List<AppRule> {
+        val shorts = prefs?.getStringSet(KEY_SHORTS_PKGS, emptySet()) ?: emptySet()
+        return _manualBlockedPackages.value.sorted().map { pkg ->
+            AppRule(
+                id = pkg,
+                packageName = pkg,
+                appLabel = labelFor(pkg),
+                dailyLimitMinutes = 20L,
+                blockMode = "STRICT",
+                blockShorts = pkg in shorts,
+                ruleEnabled = true
+            )
+        }
+    }
+
     fun isShortsBlockedFor(packageName: String): Boolean {
         val rule = rulesByPackage[packageName]
         if (rule != null) return rule.ruleEnabled && rule.blockShorts

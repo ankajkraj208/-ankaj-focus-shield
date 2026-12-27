@@ -85,6 +85,7 @@ import com.example.data.CoachAiRepository
 import com.example.data.LanguagePreferences
 import com.example.data.UsageStatsRepository
 import com.example.data.configureAppCheck
+import com.example.data.isFirebaseInitialized
 import com.example.i18n.AppLanguage
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
@@ -95,6 +96,7 @@ import com.example.ui.screens.CoachScreen
 import com.example.ui.screens.FocusScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.LanguagePillRow
+import com.example.ui.screens.OfflineShieldApp
 import com.example.ui.screens.SettingsSheet
 import com.example.ui.screens.ShieldScreen
 import com.example.ui.screens.StudyRoomsScreen
@@ -145,6 +147,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AnkajRootApp() {
     val context = LocalContext.current
+    val firebaseReady = remember(context) { isFirebaseInitialized(context) }
+
+    if (!firebaseReady) {
+        OfflineShieldApp()
+        return
+    }
+
     val scope = rememberCoroutineScope()
     val languagePrefs = remember(context) { LanguagePreferences(context.applicationContext) }
     val persistedLang by languagePrefs.languageFlow.collectAsState(initial = AppLanguage.EN)
