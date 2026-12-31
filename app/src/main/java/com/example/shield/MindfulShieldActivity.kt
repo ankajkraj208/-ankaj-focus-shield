@@ -208,8 +208,8 @@ private fun GoalPopupShieldScreen(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = if (reason == "short_feed") "$appLabel · Feed Blocked"
-                            else "$appLabel · Auto-Exited",
+                            text = if (reason == "daily_limit") "$appLabel · Limit Reached"
+                            else "$appLabel · Guard Active",
                             style = MaterialTheme.typography.labelSmall,
                             color = accent
                         )

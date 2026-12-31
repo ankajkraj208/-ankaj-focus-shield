@@ -10,8 +10,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Persistent + in-memory shield state shared between UI/ViewModel and
- * AnkajShieldAccessibilityService so strict blocking works even after
- * the app is backgrounded, swiped from Recents, or restarted by Android.
+ * UsageGuardService so strict guarding works even after the app is
+ * backgrounded, swiped from Recents, or restarted by Android.
  *
  * Timed Strict Mode cannot be turned off before strictEndTimestampMs.
  * Only a single 2-minute emergency pause is allowed per timed lock session;
@@ -420,6 +420,11 @@ object ShieldRuleCache {
         rulesByPackage[packageName]?.appLabel
             ?: labelByPackage[packageName]
             ?: packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+
+    fun hasAnyEnabledRule(): Boolean {
+        if (rulesByPackage.values.any { it.ruleEnabled }) return true
+        return _manualBlockedPackages.value.isNotEmpty()
+    }
 
     fun ruleFor(packageName: String): AppRule? = rulesByPackage[packageName]
 

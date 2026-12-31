@@ -1,9 +1,15 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,8 +74,8 @@ import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsFor
 import com.example.notifications.FocusNotificationHelper
-import com.example.shield.AnkajShieldAccessibilityService
 import com.example.shield.ShieldRuleCache
+import com.example.shield.UsageGuardService
 import com.example.ui.viewmodel.TimerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -101,8 +107,8 @@ fun OfflineShieldApp() {
     var installedApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     var appRules by remember { mutableStateOf(ShieldRuleCache.currentLocalAppRules()) }
     var usage by remember { mutableStateOf(usageRepo.loadTodayUsage()) }
-    var accessibilityEnabled by remember {
-        mutableStateOf(AnkajShieldAccessibilityService.isServiceEnabled(context))
+    var usageAccessEnabled by remember {
+        mutableStateOf(usageRepo.hasUsageAccess())
     }
     var activeGoal by remember { mutableStateOf(ShieldRuleCache.activeGoalText) }
     var timer by remember { mutableStateOf(TimerState()) }
@@ -114,12 +120,29 @@ fun OfflineShieldApp() {
     val blockedCount by ShieldRuleCache.blockedTodayCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = {}
+    )
+
+    fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     fun refreshLocalDeviceState() {
         usage = usageRepo.loadTodayUsage()
-        accessibilityEnabled = AnkajShieldAccessibilityService.isServiceEnabled(context)
+        usageAccessEnabled = usageRepo.hasUsageAccess()
         appRules = ShieldRuleCache.currentLocalAppRules()
         ShieldRuleCache.isStrictLockSessionRunning()
         ShieldRuleCache.isInEmergencyPause()
+        UsageGuardService.sync(context)
     }
 
     LaunchedEffect(Unit) {
@@ -331,11 +354,13 @@ fun OfflineShieldApp() {
                                     if (timer.isRunning) audioPlayer.setSound(sound)
                                 },
                                 onStart = {
+                                    ensureNotificationPermission()
                                     ShieldRuleCache.focusShieldArmed = timer.shieldArmed
                                     ShieldRuleCache.updateGoalContext(goalText = activeGoal, subject = timer.subject)
                                     if (timer.mode == FocusMode.STRICT) {
                                         val endMs = System.currentTimeMillis() + timer.remainingSeconds * 1000L
                                         ShieldRuleCache.setStrictMode(true, endMs)
+                                        UsageGuardService.sync(context)
                                     }
                                     if (timer.ambientSound != AmbientSound.OFF) audioPlayer.setSound(timer.ambientSound)
                                     timer = timer.copy(isRunning = true, hasStarted = true)
@@ -375,7 +400,7 @@ fun OfflineShieldApp() {
                                 appRules = appRules,
                                 installedApps = installedApps,
                                 usage = usage,
-                                accessibilityEnabled = accessibilityEnabled,
+                                usageAccessEnabled = usageAccessEnabled,
                                 strictModeActive = strictModeActive,
                                 strictEndMs = strictEndMs,
                                 emergencyUntilMs = emergencyUntilMs,
@@ -386,29 +411,35 @@ fun OfflineShieldApp() {
                                     ShieldRuleCache.updateGoalContext(goalText = activeGoal)
                                 },
                                 onActivateStrictLock = { mins ->
+                                    ensureNotificationPermission()
                                     val endMs = if (mins > 0) System.currentTimeMillis() + mins * 60_000L else 0L
                                     ShieldRuleCache.focusShieldArmed = true
                                     ShieldRuleCache.updateGoalContext(goalText = activeGoal, subject = timer.subject)
                                     ShieldRuleCache.setStrictMode(true, endMs)
+                                    UsageGuardService.sync(context)
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
-                                            if (accessibilityEnabled) "Strict Mode LOCKED!"
-                                            else "Strict Mode armed — turn ON Accessibility Service above."
+                                            if (usageAccessEnabled) "Strict Mode LOCKED — Focus Guard active!"
+                                            else "Strict Mode armed — enable Usage Access above."
                                         )
                                     }
                                 },
                                 onDisableStrictLock = {
                                     if (!ShieldRuleCache.setStrictMode(false, 0L)) {
                                         scope.launch { snackbarHostState.showSnackbar("Locked until timer ends — use 2-min Emergency Pause.") }
+                                    } else {
+                                        UsageGuardService.sync(context)
                                     }
                                 },
                                 onStartEmergencyPause = {
                                     if (ShieldRuleCache.startEmergencyPause()) {
+                                        UsageGuardService.sync(context)
                                         scope.launch { snackbarHostState.showSnackbar("Emergency pause ON for 2 min — auto re-locks after 2:00.") }
                                     }
                                 },
                                 onEndEmergencyPause = {
                                     ShieldRuleCache.endEmergencyPauseEarly()
+                                    UsageGuardService.sync(context)
                                     scope.launch { snackbarHostState.showSnackbar("Emergency pause ended — Strict Mode LOCKED.") }
                                 },
                                 onToggleManualApp = { app ->
@@ -420,6 +451,7 @@ fun OfflineShieldApp() {
                                     } else {
                                         ShieldRuleCache.toggleLocalBlockedPackage(app.packageName, app.appLabel)
                                         appRules = ShieldRuleCache.currentLocalAppRules()
+                                        UsageGuardService.sync(context)
                                     }
                                 },
                                 onBlockAllDistractions = {
@@ -436,12 +468,13 @@ fun OfflineShieldApp() {
                                         }
                                     ShieldRuleCache.setLocalBlockedPackages(targets)
                                     appRules = ShieldRuleCache.currentLocalAppRules()
+                                    UsageGuardService.sync(context)
                                     scope.launch {
                                         snackbarHostState.showSnackbar("${targets.size} distraction apps added to Strict Block list")
                                     }
                                 },
-                                onOpenAccessibilitySettings = {
-                                    AnkajShieldAccessibilityService.openAccessibilitySettings(context)
+                                onOpenUsageAccessSettings = {
+                                    usageRepo.openUsageAccessSettings()
                                 },
                                 onUpdateRule = { rule, enabled, blockShorts, _, _ ->
                                     val weakening = (rule.ruleEnabled && !enabled) || (rule.blockShorts && !blockShorts)
@@ -455,6 +488,7 @@ fun OfflineShieldApp() {
                                         }
                                         ShieldRuleCache.toggleLocalShortsPackage(rule.packageName, rule.appLabel, blockShorts)
                                         appRules = ShieldRuleCache.currentLocalAppRules()
+                                        UsageGuardService.sync(context)
                                     }
                                 },
                                 onAddRule = { pkg, label, _, _ ->
@@ -463,6 +497,7 @@ fun OfflineShieldApp() {
                                     }
                                     ShieldRuleCache.toggleLocalShortsPackage(pkg, label, true)
                                     appRules = ShieldRuleCache.currentLocalAppRules()
+                                    UsageGuardService.sync(context)
                                 }
                             )
 

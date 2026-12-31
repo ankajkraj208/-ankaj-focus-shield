@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.os.Build
+import com.example.shield.PaymentSafety
 
 data class InstalledAppInfo(
     val packageName: String,
@@ -33,7 +34,11 @@ class InstalledAppsRepository(private val context: Context) {
 
         for (ri in resolveInfos) {
             val pkg = ri.activityInfo?.packageName ?: continue
-            if (pkg == myPkg || pkg in SYSTEM_EXCLUDED || !seen.add(pkg)) continue
+            if (pkg == myPkg ||
+                pkg in SYSTEM_EXCLUDED ||
+                PaymentSafety.isProtectedPaymentPackage(pkg) ||
+                !seen.add(pkg)
+            ) continue
             val label = try {
                 ri.loadLabel(pm).toString().ifBlank { pkg.substringAfterLast('.') }
             } catch (_: Exception) {

@@ -5,9 +5,8 @@
 ## Features
 
 - **Focus Timer & Modes**: Pomodoro, Focus, Strict Mode, and Stopwatch timers with ambient soundscapes (Rain & Brown Noise).
-- **Strict Mode App Blocker**: Select any installed app (YouTube, Instagram, Facebook, Chrome, etc.) or tap **Block All** for common distractions. Opening a blocked app during Strict Mode immediately auto-exits and displays your **Goal pop-up**.
+- **Strict Mode Focus Guard (Play-Protect & UPI Safe)**: Select any installed app (YouTube, Instagram, Facebook, Chrome, etc.) or tap **Block All** for common distractions. Uses Android's standard **Usage Access** (no Accessibility Service!) so Google Pay, UPI apps, and direct APK installs work smoothly with zero Play Protect blocks.
 - **Non-Cancellable Timed Lock & Emergency Pause**: Timed Strict Mode locks cannot be cancelled early. In a genuine emergency, a single **2-minute emergency pause** is allowed per session and automatically re-locks after 2:00.
-- **Reels & Shorts Blocker**: Block short-form feeds (YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight) using Android's optional Accessibility Service.
 - **Real-Time Screen Time Insights**: View daily screen time, top apps, and hourly usage patterns via Android Usage Access.
 - **Multiplayer Study Rooms**: Create or join public/private study rooms with a 6-character code, live status, and focus leaderboards.
 - **AI Focus Coach**: Personalized study strategies and distraction recovery tips powered by Gemini (Firebase AI Logic).
@@ -26,5 +25,5 @@ Download the latest **Ankaj.apk** directly from the **Releases** section on the 
 
 ## Device Setup After Installing
 
-- Open the **Shield** tab → **Enable Shield Service** → **Downloaded Apps → Ankaj → Turn ON** to enable auto-exit blocking and Reels/Shorts detection.
-- Open the **Insights** tab → **Grant Access** to enable screen time tracking.
+- Open the **Shield** or **Insights** tab → **Grant Access** → allow **Usage Access** for Ankaj so Focus Guard and screen time tracking work.
+- Allow **Notifications** when prompted so your Goal reminders pop up right away if you open a blocked app during Strict Mode.

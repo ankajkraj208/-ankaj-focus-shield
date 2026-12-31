@@ -141,4 +141,32 @@ class UsageStatsRepository(private val context: Context) {
         val stats = usm.queryAndAggregateUsageStats(cal.timeInMillis, System.currentTimeMillis())
         return ((stats[packageName]?.totalTimeInForeground ?: 0L) / 60_000L).toInt()
     }
+
+    fun getForegroundPackageSince(sinceMs: Long): String? {
+        if (!hasUsageAccess()) return null
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
+        val endMs = System.currentTimeMillis()
+        val events = try {
+            usm.queryEvents(sinceMs.coerceAtMost(endMs), endMs)
+        } catch (_: Exception) {
+            return null
+        }
+        val event = android.app.usage.UsageEvents.Event()
+        var latestPkg: String? = null
+        var latestTs = 0L
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            @Suppress("DEPRECATION")
+            val isResumed = event.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED ||
+                event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND
+            if (isResumed && event.timeStamp >= latestTs) {
+                val pkg = event.packageName
+                if (!pkg.isNullOrBlank()) {
+                    latestPkg = pkg
+                    latestTs = event.timeStamp
+                }
+            }
+        }
+        return latestPkg
+    }
 }
