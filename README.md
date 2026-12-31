@@ -13,12 +13,16 @@
 - **AI Focus Coach**: Personalized study strategies and distraction recovery tips powered by Gemini (Firebase AI Logic).
 - **13 Languages**: English, हिन्दी, Hinglish, বাংলা, తెలుగు, मराठी, தமிழ், اردو, ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, and ଓଡ଼ିଆ.
 
-## How to Build & Download the APK (Free on GitHub)
+## Direct Download (Free — No Unzipping Needed)
 
-1. *(Required for Google Sign-In & Cloud Sync)* Add your `app/google-services.json` file to **Settings → Secrets and variables → Actions** as a repository secret named `GOOGLE_SERVICES_JSON` (or place it directly in `app/` in a private repository).
+Download the latest **Ankaj.apk** directly from the **Releases** section on the right side of this GitHub repository, tap it to install on Android (allow *Install unknown apps* if prompted), and start focusing!
+
+## How to Build & Publish the APK (Free on GitHub)
+
+1. *(Optional, for Google Sign-In & Cloud Sync)* Add your `app/google-services.json` file to **Settings → Secrets and variables → Actions** as a repository secret named `GOOGLE_SERVICES_JSON`.
 2. Open the **Actions** tab on GitHub and select **Build Ankaj APK**.
 3. Click **Run workflow** (or push to `main`).
-4. Once the build finishes with a green checkmark, download **Artifacts → Ankaj-Debug-APK**, unzip it, and install `app-debug.apk` on your Android phone.
+4. Once the build finishes with a green checkmark, **Ankaj.apk** is automatically published to **Releases → Latest** with a direct shareable download link!
 
 ## Device Setup After Installing
 

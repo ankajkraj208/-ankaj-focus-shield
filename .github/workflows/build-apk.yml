@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, master ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -57,7 +60,7 @@ jobs:
               printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
               echo "Restored app/google-services.json from GitHub Secret."
             else
-              echo "::warning::app/google-services.json is missing! Add it to your repo or as GOOGLE_SERVICES_JSON secret for Google Sign-In & Firebase to work on device."
+              echo "::warning::app/google-services.json is missing! Add it as GOOGLE_SERVICES_JSON secret for Google Sign-In & Firebase to work on device."
             fi
           fi
 
@@ -73,10 +76,24 @@ jobs:
             unzip -q /tmp/gradle.zip -d /tmp
             /tmp/gradle-9.3.1/bin/gradle :app:assembleDebug --no-daemon --stacktrace
           fi
+          cp app/build/outputs/apk/debug/app-debug.apk Ankaj.apk
 
-      - name: Upload Ankaj APK
+      - name: Upload Ankaj APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Ankaj-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: Ankaj.apk
           retention-days: 30
+
+      - name: Publish Direct Download Link (GitHub Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          NOTES="Download **Ankaj.apk** below and tap it to install on Android (allow *Install unknown apps* if asked). After installing, open **Shield -> Enable Shield Service -> Downloaded Apps -> Ankaj -> ON**."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Ankaj.apk --clobber
+            gh release edit "$TAG" --title "Ankaj — Latest Android App" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" Ankaj.apk --title "Ankaj — Latest Android App" --notes "$NOTES" --latest
+          fi
