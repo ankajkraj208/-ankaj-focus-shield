@@ -90,7 +90,7 @@ fun ShieldScreen(
     appRules: List<AppRule>,
     installedApps: List<InstalledAppInfo>,
     usage: DeviceUsageSnapshot,
-    usageAccessEnabled: Boolean,
+    accessibilityEnabled: Boolean,
     strictModeActive: Boolean,
     strictEndMs: Long,
     emergencyUntilMs: Long,
@@ -103,7 +103,7 @@ fun ShieldScreen(
     onEndEmergencyPause: () -> Unit,
     onToggleManualApp: (InstalledAppInfo) -> Unit,
     onBlockAllDistractions: () -> Unit,
-    onOpenUsageAccessSettings: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
     onUpdateRule: (AppRule, Boolean, Boolean, Int, BlockMode) -> Unit,
     onAddRule: (String, String, Int, BlockMode) -> Unit,
     modifier: Modifier = Modifier
@@ -166,37 +166,37 @@ fun ShieldScreen(
             Text(strings.shieldTitle, style = MaterialTheme.typography.headlineLarge)
             Surface(
                 shape = RoundedCornerShape(100.dp),
-                color = if (usageAccessEnabled) MaterialTheme.colorScheme.primaryContainer
+                color = if (accessibilityEnabled) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.errorContainer,
                 border = BorderStroke(
                     1.dp,
-                    if (usageAccessEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    if (accessibilityEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                     else MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
                 )
             ) {
                 Text(
-                    text = if (usageAccessEnabled) "Guard ON" else "Setup Needed",
+                    text = if (accessibilityEnabled) strings.accessibilityOn else strings.accessibilityOff,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (usageAccessEnabled) MaterialTheme.colorScheme.primary
+                    color = if (accessibilityEnabled) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
         }
 
-        // Usage Access Setup Warning (Play-Protect & UPI Safe)
-        if (!usageAccessEnabled) {
+        // Accessibility Service Setup Warning
+        if (!accessibilityEnabled) {
             OledCard(
                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
                 borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.65f)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Filled.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Text("Enable Usage Access Guard", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                    Text("Turn ON Auto-Exit Blocker Service", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Play-Protect & UPI Safe Edition: Grant Usage Access (no Accessibility Service needed) so Ankaj can guard your blocked apps and keep Google Pay working smoothly.",
+                    "Without Accessibility Service, Android cannot auto-exit YouTube, Instagram, Facebook or Chrome. Tap below → Downloaded Apps → Ankaj → Turn ON.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -209,7 +209,7 @@ fun ShieldScreen(
                     ),
                     modifier = Modifier.fillMaxWidth().testTag("enable_shield_service_button")
                 ) {
-                    Text(strings.grantAccessBtn)
+                    Text(strings.enableShieldBtn)
                 }
             }
         } else {
@@ -220,12 +220,31 @@ fun ShieldScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column {
-                        Text("Play-Protect & UPI Safe Guard Active", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("Auto-Exit Blocker is Active", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         Text(
-                            "${enabledRulePkgs.size} apps guarded during Strict Mode. No Accessibility Service used — Google Pay, PhonePe & direct APK installs always work.",
+                            "${enabledRulePkgs.size} apps locked during Strict Mode. Google Pay, UPI & bank apps are always excluded.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Paying on GPay / PhonePe? Pause service briefly if bank warns.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = onOpenAccessibilitySettings,
+                        modifier = Modifier.testTag("upi_pause_service_button")
+                    ) {
+                        Text("Pause", color = MaterialTheme.colorScheme.secondary)
                     }
                 }
             }
@@ -567,26 +586,48 @@ fun ShieldScreen(
             }
         }
 
-        // Play-Protect-Safe Note regarding in-app Reels/Shorts detection
-        OledCard(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            borderColor = MaterialTheme.colorScheme.outline
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(
-                    Icons.Filled.VerifiedUser,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text("Play-Protect & UPI Safe Mode", style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "To prevent Google Play Protect blocks and keep Google Pay working smoothly, Ankaj does not use Accessibility Service to read screens inside other apps. Select YouTube, Instagram, Snapchat or Facebook above to guard the full app during Strict Mode.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        // Dedicated Short-Form Feed Switches
+        OledCard {
+            Text(strings.reelsShortsTitle, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(10.dp))
+            val shortTargets = listOf(
+                Triple("com.google.android.youtube", strings.youtubeShorts, "YouTube"),
+                Triple("com.instagram.android", strings.instagramReels, "Instagram"),
+                Triple("com.snapchat.android", strings.snapchatSpotlight, "Snapchat"),
+                Triple("com.facebook.katana", strings.facebookReels, "Facebook")
             )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                shortTargets.forEach { (pkg, label, fallbackAppName) ->
+                    val existing = appRules.firstOrNull { it.packageName == pkg }
+                    val checked = existing?.let { it.ruleEnabled && it.blockShorts } ?: false
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            Text(fallbackAppName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = checked,
+                            onCheckedChange = { next ->
+                                if (existing != null) {
+                                    onUpdateRule(
+                                        existing,
+                                        if (next) true else existing.ruleEnabled,
+                                        next,
+                                        existing.dailyLimitMinutes.toInt(),
+                                        BlockMode.safeValueOf(existing.blockMode)
+                                    )
+                                } else if (next) {
+                                    onAddRule(pkg, fallbackAppName, 20, BlockMode.STRICT)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
         }
 
         // Active App Limits Header
@@ -699,10 +740,10 @@ fun ShieldScreen(
         AlertDialog(
             onDismissRequest = { showDisclosure = false },
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            title = { Text("Enable Usage Access") },
+            title = { Text(strings.disclosureTitle) },
             text = {
                 Text(
-                    "Ankaj uses Android's standard Usage Access strictly to detect when a distraction app you picked is opened and to calculate your screen-time insights.\n\nNo screen content, passwords, messages, or UPI/banking apps are ever read. Find Ankaj in the list and turn Usage Access ON.",
+                    strings.disclosureBody + "\n\nAfter tapping Agree, open: Downloaded Apps → Ankaj → Turn ON.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -710,7 +751,7 @@ fun ShieldScreen(
                 Button(
                     onClick = {
                         showDisclosure = false
-                        onOpenUsageAccessSettings()
+                        onOpenAccessibilitySettings()
                     },
                     modifier = Modifier.testTag("disclosure_accept_button")
                 ) {

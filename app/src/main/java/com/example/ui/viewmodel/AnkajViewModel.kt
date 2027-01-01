@@ -27,8 +27,8 @@ import com.example.data.UsageStatsRepository
 import com.example.data.UserProfile
 import com.example.i18n.AppLanguage
 import com.example.notifications.FocusNotificationHelper
+import com.example.shield.AnkajShieldAccessibilityService
 import com.example.shield.ShieldRuleCache
-import com.example.shield.UsageGuardService
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -101,8 +101,10 @@ class AnkajViewModel(
     val emergencyUsed: StateFlow<Boolean> = ShieldRuleCache.emergencyUsedFlow
     val blockedCount: StateFlow<Int> = ShieldRuleCache.blockedTodayCount
 
-    private val _usageAccessEnabled = MutableStateFlow(usageRepo.hasUsageAccess())
-    val usageAccessEnabled: StateFlow<Boolean> = _usageAccessEnabled.asStateFlow()
+    private val _accessibilityEnabled = MutableStateFlow(
+        AnkajShieldAccessibilityService.isServiceEnabled(appContext)
+    )
+    val accessibilityEnabled: StateFlow<Boolean> = _accessibilityEnabled.asStateFlow()
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -160,10 +162,7 @@ class AnkajViewModel(
             repository.ensureProfileExists(displayName, photoUrl, _language.value)
         }
         viewModelScope.launch {
-            appRules.collect { rules ->
-                ShieldRuleCache.updateRules(rules)
-                UsageGuardService.sync(appContext)
-            }
+            appRules.collect { rules -> ShieldRuleCache.updateRules(rules) }
         }
         viewModelScope.launch {
             refreshInstalledApps()
@@ -202,10 +201,9 @@ class AnkajViewModel(
 
     fun refreshDeviceState() {
         _usageSnapshot.value = usageRepo.loadTodayUsage()
-        _usageAccessEnabled.value = usageRepo.hasUsageAccess()
+        _accessibilityEnabled.value = AnkajShieldAccessibilityService.isServiceEnabled(appContext)
         ShieldRuleCache.isStrictLockSessionRunning()
         ShieldRuleCache.isInEmergencyPause()
-        UsageGuardService.sync(appContext)
         viewModelScope.launch { refreshInstalledApps() }
     }
 
@@ -237,20 +235,19 @@ class AnkajViewModel(
         )
         ShieldRuleCache.focusShieldArmed = true
         ShieldRuleCache.setStrictMode(true, endMs)
-        UsageGuardService.sync(appContext)
         _timerState.update { it.copy(shieldArmed = true) }
 
         val label = if (durationMinutes > 0) "${durationMinutes}m" else "Manual"
         val hasSelectedApps = appRules.value.any { it.ruleEnabled }
         _snackbarMessage.value = when {
-            !_usageAccessEnabled.value ->
-                "Strict Mode armed ($label). Enable Usage Access in Shield tab to guard apps."
+            !_accessibilityEnabled.value ->
+                "Strict Mode armed ($label). Enable Accessibility Service in Shield tab to auto-exit apps."
             !hasSelectedApps ->
                 "Strict Mode ON ($label). Now select apps below or tap 'Block All'."
             durationMinutes > 0 ->
                 "Strict Mode LOCKED for $label — cannot turn off early (2-min emergency pause only)."
             else ->
-                "Strict Mode ON ($label) — Focus Guard will remind you with your goal!"
+                "Strict Mode ON ($label) — selected apps will auto-exit with your goal!"
         }
     }
 
@@ -261,7 +258,6 @@ class AnkajViewModel(
         }
         standaloneStrictActive = false
         ShieldRuleCache.setStrictMode(false, 0L)
-        UsageGuardService.sync(appContext)
         _snackbarMessage.value = "Strict Mode turned off"
     }
 
@@ -272,7 +268,6 @@ class AnkajViewModel(
         }
         val started = ShieldRuleCache.startEmergencyPause()
         if (started) {
-            UsageGuardService.sync(appContext)
             _snackbarMessage.value = "Emergency pause ON for 2 min — Strict Mode will auto re-lock after 2:00."
         } else {
             _snackbarMessage.value = "Emergency 2-min pause already used for this Strict Mode lock."
@@ -281,7 +276,6 @@ class AnkajViewModel(
 
     fun endEmergencyPauseEarly() {
         ShieldRuleCache.endEmergencyPauseEarly()
-        UsageGuardService.sync(appContext)
         _snackbarMessage.value = "Emergency pause ended — Strict Mode is LOCKED again."
     }
 
@@ -445,9 +439,8 @@ class AnkajViewModel(
         if (state.mode == FocusMode.STRICT) {
             val endMs = System.currentTimeMillis() + state.remainingSeconds * 1000L
             ShieldRuleCache.setStrictMode(true, endMs)
-            UsageGuardService.sync(appContext)
-            if (!_usageAccessEnabled.value) {
-                _snackbarMessage.value = "Enable Usage Access in Shield tab so Focus Guard watches blocked apps."
+            if (!_accessibilityEnabled.value) {
+                _snackbarMessage.value = "Turn ON Accessibility Service in Shield tab so blocked apps auto-exit."
             }
         }
         if (state.ambientSound != AmbientSound.OFF) {
@@ -489,7 +482,6 @@ class AnkajViewModel(
         audioPlayer.stop()
         if (!standaloneStrictActive && !ShieldRuleCache.isTimedLockUnexpired()) {
             ShieldRuleCache.setStrictMode(false, 0L)
-            UsageGuardService.sync(appContext)
         }
         FocusNotificationHelper.dismiss(appContext)
         _timerState.update { it.copy(isRunning = false) }

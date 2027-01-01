@@ -90,6 +90,7 @@ import com.example.i18n.AppLanguage
 import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsFor
+import com.example.shield.AnkajShieldAccessibilityService
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CoachScreen
 import com.example.ui.screens.FocusScreen
@@ -225,7 +226,7 @@ private fun AnkajMainShell(
     val appRules by viewModel.appRules.collectAsStateWithLifecycle()
     val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
     val usage by viewModel.usageSnapshot.collectAsStateWithLifecycle()
-    val usageAccessEnabled by viewModel.usageAccessEnabled.collectAsStateWithLifecycle()
+    val accessibilityEnabled by viewModel.accessibilityEnabled.collectAsStateWithLifecycle()
     val strictModeActive by viewModel.strictModeActive.collectAsStateWithLifecycle()
     val strictEndMs by viewModel.strictEndMs.collectAsStateWithLifecycle()
     val emergencyUntilMs by viewModel.emergencyUntilMs.collectAsStateWithLifecycle()
@@ -455,31 +456,21 @@ private fun AnkajMainShell(
                                     appRules = appRules,
                                     installedApps = installedApps,
                                     usage = usage,
-                                    usageAccessEnabled = usageAccessEnabled,
+                                    accessibilityEnabled = accessibilityEnabled,
                                     strictModeActive = strictModeActive,
                                     strictEndMs = strictEndMs,
                                     emergencyUntilMs = emergencyUntilMs,
                                     emergencyUsed = emergencyUsed,
                                     activeGoal = activeGoal,
                                     onSetActiveGoal = viewModel::setActiveGoal,
-                                    onActivateStrictLock = { mins ->
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            val granted = ContextCompat.checkSelfPermission(
-                                                context, Manifest.permission.POST_NOTIFICATIONS
-                                            ) == PackageManager.PERMISSION_GRANTED
-                                            if (!granted) {
-                                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                            }
-                                        }
-                                        viewModel.activateStrictLock(mins)
-                                    },
+                                    onActivateStrictLock = viewModel::activateStrictLock,
                                     onDisableStrictLock = viewModel::disableStrictLock,
                                     onStartEmergencyPause = viewModel::startEmergencyPause,
                                     onEndEmergencyPause = viewModel::endEmergencyPauseEarly,
                                     onToggleManualApp = viewModel::toggleManualAppBlock,
                                     onBlockAllDistractions = viewModel::blockAllCommonDistractions,
-                                    onOpenUsageAccessSettings = {
-                                        UsageStatsRepository(context).openUsageAccessSettings()
+                                    onOpenAccessibilitySettings = {
+                                        AnkajShieldAccessibilityService.openAccessibilitySettings(context)
                                     },
                                     onUpdateRule = viewModel::updateAppRule,
                                     onAddRule = viewModel::addAppRule
